@@ -13,7 +13,21 @@ from .config import CONFIG
 
 PAGE = Path(__file__).with_name("dashboard.html")
 COOKIE = "gigo_key"
+LOOPBACK = {"127.0.0.1", "localhost", "::1"}
+MIN_TOKEN_LEN = 16
 app = FastAPI(title="GIGO BOT v2", docs_url=None, redoc_url=None)
+
+
+def bind_problem(cfg=None) -> str | None:
+    cfg = cfg or CONFIG
+    if cfg.dashboard_host in LOOPBACK:
+        return None
+    if not cfg.dashboard_token or len(cfg.dashboard_token) < MIN_TOKEN_LEN:
+        return (
+            f"GIGO_DASHBOARD_HOST={cfg.dashboard_host} maakt het dashboard bereikbaar van buitenaf. "
+            f"Zet eerst GIGO_DASHBOARD_TOKEN (minstens {MIN_TOKEN_LEN} tekens)."
+        )
+    return None
 
 
 def _token_ok(given: str) -> bool:
@@ -23,7 +37,8 @@ def _token_ok(given: str) -> bool:
 
 def authorized(request: Request) -> bool:
     if not CONFIG.dashboard_token:
-        return True
+        host = (request.client.host if request.client else "") or ""
+        return host in LOOPBACK or host in ("testclient",)
     given = request.query_params.get("key") or request.cookies.get(COOKIE) or ""
     return _token_ok(given)
 
@@ -181,6 +196,9 @@ def callouts_view(request: Request):
 def serve() -> None:
     import uvicorn
 
+    problem = bind_problem()
+    if problem:
+        raise SystemExit(problem)
     db.init_db()
     memory.init_memory()
     uvicorn.run(app, host=CONFIG.dashboard_host, port=CONFIG.dashboard_port, log_level="info")

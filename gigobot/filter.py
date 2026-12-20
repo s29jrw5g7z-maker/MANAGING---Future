@@ -51,6 +51,8 @@ def check(facts: dict) -> dict:
 
     if blocklist.contains(mint):
         raise Kill("blocklist", mint)
+    if facts.get("rugged") is True:
+        raise Kill("rugged", mint)
 
     ruggers = _known_ruggers()
     funder = facts.get("dev_funder")
@@ -72,9 +74,12 @@ def check(facts: dict) -> dict:
         if top10 >= CONFIG.max_top10_holder_pct:
             raise Kill("top10_concentration", f"{top10:.1f}% >= {CONFIG.max_top10_holder_pct:.1f}%")
 
-    pump = _num(facts, "first_hour_pct")
-    if pump >= CONFIG.max_first_hour_pump_pct:
-        raise Kill("first_hour_pump", f"{pump:.1f}% >= {CONFIG.max_first_hour_pump_pct:.1f}%")
+    if facts.get("in_first_hour") is False:
+        pump = 0.0
+    else:
+        pump = _num(facts, "first_hour_pct")
+        if pump >= CONFIG.max_first_hour_pump_pct:
+            raise Kill("first_hour_pump", f"{pump:.1f}% >= {CONFIG.max_first_hour_pump_pct:.1f}%")
 
     mint_auth = facts.get("mint_authority")
     freeze_auth = facts.get("freeze_authority")

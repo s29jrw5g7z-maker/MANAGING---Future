@@ -1,7 +1,7 @@
 """BUY path: FILTER -> MEMORY -> AI -> RISK -> EXECUTOR. SELL skips AI and FILTER."""
 from __future__ import annotations
 
-from . import ai, db, executor, filter as hard_filter, memory, risk, wallets
+from . import ai, db, executor, filter as hard_filter, memory, risk, swap, wallets
 from .logutil import event
 from .providers import PROVIDERS
 
@@ -39,12 +39,11 @@ async def consider_buy(
         return {"outcome": "skip", "reason": verdict.get("reason"), "ai": verdict}
 
     wallet = wallets.get(wallet_address) if wallet_address else None
-    mode = wallets.execution_mode(wallet) if wallet_address else ("live" if False else "paper")
+    mode = wallets.execution_mode(wallet) if wallet_address else "paper"
     if not wallet_address:
         from .config import CONFIG
 
         mode = "live" if CONFIG.live_globally else "paper"
-        # Velocity/desk buys still need global live; there is no per-wallet flag.
         if mode == "live" and not CONFIG.solana_private_key:
             mode = "paper"
 
@@ -56,6 +55,21 @@ async def consider_buy(
         return {"outcome": "skip", "reason": "missing_price"}
 
     size = size_sol if size_sol is not None else executor.size_for(source)
+    swapped = False
+    if mode == "live":
+        from .config import CONFIG
+
+        if not CONFIG.live_globally or not CONFIG.solana_private_key:
+            event("SKIP", mint=mint, reason="live_not_ready", source=source)
+            return {"outcome": "skip", "reason": "live_not_ready"}
+        try:
+            await swap.BUY(mint, size)
+            swapped = True
+        except Exception as exc:  # noqa: BLE001
+            event("SKIP", mint=mint, reason="live_buy_failed", detail=type(exc).__name__, source=source)
+            db.log_event("skip", f"live_buy_failed:{type(exc).__name__}", mint)
+            return {"outcome": "skip", "reason": "live_buy_failed"}
+
     opened = executor.open_position(
         mint,
         str(facts.get("symbol") or mint[:6]),
@@ -64,10 +78,19 @@ async def consider_buy(
         source,
         wallet_address,
         mode,
+        swapped=swapped,
     )
+    if not opened.get("ok"):
+        return {"outcome": "skip", "reason": opened.get("reason") or "open_failed"}
     return {"outcome": "bought", "mode": mode, "order": opened, "memory": mem}
 
 
-async def mirror_sell(mint: str, pct: float, price: float | None, facts: dict | None = None) -> dict:
+async def mirror_sell(
+    mint: str,
+    pct: float,
+    price: float | None,
+    facts: dict | None = None,
+    wallet: str | None = None,
+) -> dict:
     """Fast-path sell: no AI, no FILTER. Mirrors the followed wallet's sold percentage."""
-    return await executor.fast_sell(mint, pct, price, "mirror_sell", facts)
+    return await executor.fast_sell(mint, pct, price, "mirror_sell", facts, wallet=wallet)

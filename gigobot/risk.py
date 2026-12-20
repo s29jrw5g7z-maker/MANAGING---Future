@@ -22,7 +22,7 @@ def is_paused(now: float | None = None) -> bool:
 
 def record_closed_trade(pnl_pct: float, mint: str, reason: str, now: float | None = None) -> None:
     now = time.time() if now is None else now
-    if reason in ("stop_loss", "hard_stop"):
+    if reason in ("stop_loss", "hard_stop", "trailing_stop"):
         with db.connect() as conn:
             conn.execute(
                 "INSERT OR REPLACE INTO stops(mint, ts) VALUES (?, ?)",

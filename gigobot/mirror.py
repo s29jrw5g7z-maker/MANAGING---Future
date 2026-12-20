@@ -22,7 +22,7 @@ async def handle_swap(swap: dict) -> dict:
             price = await PROVIDERS.price_of(mint)
         except Exception:  # noqa: BLE001
             price = None
-        result = await pipeline.mirror_sell(mint, float(swap.get("pct") or 100.0), price)
+        result = await pipeline.mirror_sell(mint, float(swap.get("pct") or 100.0), price, wallet=address)
         return {"outcome": "sold" if result.get("ok") else "skip", **result}
 
     facts = await PROVIDERS.token_facts(mint)

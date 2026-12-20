@@ -133,7 +133,8 @@ def save_record(record: dict) -> dict:
     try:
         _write_json(load_records())
     except MemoryReadError:
-        _write_json([rec])
+        # Keep the previous JSON mirror. Rewriting it with only this record would drop imported rows.
+        pass
     return rec
 
 

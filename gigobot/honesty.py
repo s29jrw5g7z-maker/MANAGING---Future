@@ -39,6 +39,8 @@ async def evaluate(now: float | None = None) -> dict:
         if stored and stored.get("price") is not None:
             later = stored["price"]
         outcome = classify(row.get("price"), later)
+        if outcome == "missing":
+            continue
         with db.connect() as conn:
             conn.execute(
                 "UPDATE skips SET evaluated=1, outcome=?, later_price=? WHERE id=?",

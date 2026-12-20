@@ -116,6 +116,11 @@ CREATE TABLE IF NOT EXISTS wallet_stats (
     wins INTEGER NOT NULL DEFAULT 0,
     pnl_sol REAL NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS launches (
+    mint TEXT PRIMARY KEY,
+    launch_ts REAL NOT NULL,
+    scanned INTEGER NOT NULL DEFAULT 0
+);
 """
 
 

@@ -140,12 +140,17 @@ async def autopost(text: str) -> bool:
             context = await browser.new_context(storage_state=path)
             page = await context.new_page()
             await page.goto("https://pump.fun", wait_until="domcontentloaded")
-            # The site UI changes; a missing composer is a failed post, never a crash of the desk.
-            box = page.locator("textarea").first
+            box = page.locator("textarea[placeholder*='callout' i], textarea[name*='callout' i]").first
+            if await box.count() == 0:
+                await browser.close()
+                event("CALLOUT", reason="composer_missing")
+                return False
             await box.fill(text)
             await page.keyboard.press("Enter")
+            appeared = page.get_by_text(text[:40])
+            ok = await appeared.count() > 0
             await browser.close()
-        return True
+        return bool(ok)
     except Exception as exc:  # noqa: BLE001
         event("CALLOUT", reason="autopost_failed", detail=type(exc).__name__)
         return False

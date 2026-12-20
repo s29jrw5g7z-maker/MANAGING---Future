@@ -51,8 +51,8 @@ python -m pytest -q gigobot/tests
 | `LOSS_STREAK_PAUSE` / `LOSS_STREAK_PAUSE_S` | `3` / `1800` | desk pause |
 | `CALLOUT_AUTOPOST` | `0` | `1` posts via Playwright + `pump_session.json` |
 | `CALLOUT_*` | see `.env.example` | +20% / 15 min, 90 min cooldown, max 4/day |
-| `GIGO_DASHBOARD_HOST` / `PORT` | `127.0.0.1` / `8789` | dashboard bind |
-| `GIGO_DASHBOARD_TOKEN` | empty | required off localhost |
+| `GIGO_DASHBOARD_HOST` / `PORT` | `127.0.0.1` / `8789` | dashboard bind; off localhost the process refuses to start without a token |
+| `GIGO_DASHBOARD_TOKEN` | empty | required off localhost, min 16 chars |
 | `GIGO_DB_PATH` | `data/gigo/gigo.db` | SQLite |
 
 ## Endpoints
@@ -75,8 +75,8 @@ POST controls need cookie auth plus `X-Gigo: 1` when a token is set.
 ## Rules
 
 - Followed-wallet list starts empty. No invented addresses.
-- BUY: FILTER → MEMORY → AI → RISK → execute.
-- SELL: no AI, mirrors the followed wallet's sold percentage, logs `latency_ms`.
+- BUY: FILTER → MEMORY → AI → RISK → execute. Live records a fill only after a Jupiter swap succeeds.
+- SELL: no AI, mirrors the followed wallet's sold percentage, logs `latency_ms`. A missing price does not book a fill.
 - MEMORY `>=80` SKIP, `60-79` WATCH (second watch SKIP), `<60` CLEAR. Unreadable store = SKIP.
 - Blocklist starts with `QVjUFxgy8tNAiKyfEGZmFy2PPiMUpJWmCpjobMGpump`.
 - Callouts default to a Telegram draft. Save a session with `python scripts/save_pump_session.py`.
