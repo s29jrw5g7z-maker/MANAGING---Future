@@ -12,6 +12,18 @@ This lab was created to support Microsoft Build 2025. A version for general publ
 
 Currently, this lab requires the environment provided at Microsoft Build 2025.  In the future is should be available for use any GitHub organization.
 
+## GIGO BOT v2
+
+Solana desk in `gigobot/`: wallet mirroring with fast-path sells, early velocity scanner, trade memory, honesty check, blocklist and pump.fun callouts. Paper mode is the default.
+
+```bash
+pip install -r gigobot/requirements.txt
+python -m gigobot.main run --dashboard    # http://127.0.0.1:8789
+python -m pytest -q gigobot/tests
+```
+
+Full environment variables and endpoints: [gigobot/README.md](gigobot/README.md). CoreDesk and grokbot routes are unchanged.
+
 ## License 
 
 This project is licensed under the terms of the MIT open source license. Please refer to the [LICENSE](./LICENSE) for the full terms.
